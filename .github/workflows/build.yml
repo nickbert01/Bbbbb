@@ -1,0 +1,20 @@
+name: Build from zip
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: unzip -o GameFormatConverter-ios-project.zip
+      - run: pip install briefcase
+      - run: briefcase create iOS --no-input
+      - run: |
+          xcodebuild -project build/gfc/ios/xcode/*.xcodeproj -alltargets -sdk iphoneos -configuration Release SYMROOT="$PWD/out" CODE_SIGN_IDENTITY="-" EXPANDED_CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO build
+      - run: |
+          mkdir Payload
+          cp -R out/Release-iphoneos/*.app Payload/
+          zip -qry GameFormatConverter.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: {name: GameFormatConverter-ipa, path: GameFormatConverter.ipa}
